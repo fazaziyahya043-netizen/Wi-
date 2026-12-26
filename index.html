@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>وردة من الصفر</title>
-<meta name="claude:search" content="An animated rose built from thousands of glowing code characters, growing from stem to bloom. The JavaScript that draws it types itself in a panel below, which can be hidden. Black background, Arabic interface.">
+<meta name="claude:search" content="Animated shapes (rose bouquet, rose, heart, butterfly, star, galaxy) built from thousands of glowing code characters. The JavaScript that draws it types itself in a panel below, which can be hidden. Black background, Arabic interface.">
 <style>
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
 *{box-sizing:inherit;margin:0}
@@ -11,6 +11,8 @@ main{flex:1;position:relative;min:0;min-height:0;min-width:0}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 nav{position:absolute;top:10px;inset-inline:10px;display:flex;gap:8px;justify-content:center}
 button{font:14px system-ui,sans-serif;color:#fff;background:#14171bcc;border:1px solid #333b44;border-radius:20px;padding:8px 14px;cursor:pointer}
+#pk{top:auto;bottom:10px;gap:5px}#pk button{padding:7px 11px}
+button[aria-pressed=true]{background:#fff;color:#000}
 button:focus-visible{outline:2px solid #ff5c9d}
 section{direction:ltr;height:38%;display:flex;flex-direction:column;border-top:1px solid #20272e;background:#05070a;font:11px/1.65 ui-monospace,monospace;min-height:0}
 header,footer{display:flex;justify-content:space-between;padding:6px 12px;color:#8b98a5}
@@ -22,8 +24,8 @@ pre .on{background:#0d2a1e;border-color:#4be39a;color:#fff}
 pre .c{color:#66757f}
 .hide section{display:none}
 @media(orientation:landscape){body{flex-direction:row}section{height:auto;width:42%;border:0;border-right:1px solid #20272e}}
-</style></head><body>
-<main><canvas></canvas><nav><button id="tg">إخفاء الكود</button><button id="re">إعادة</button><button id="sh">مشاركة</button></nav></main>
+</style></head><body class="hide">
+<main><canvas></canvas><nav><button id="tg">إظهار الكود</button><button id="re">إعادة</button><button id="sh">مشاركة</button></nav><nav id="pk"><button data-s="bouquet">بوكي</button><button data-s="rose">وردة</button><button data-s="heart">قلب</button><button data-s="butterfly">فراشة</button><button data-s="star">نجمة</button><button data-s="galaxy">مجرة</button></nav></main>
 <section><header><span id="fn"></span><span id="st"></span></header><pre></pre><footer><span id="pg"></span><span id="gl"></span></footer></section>
 <script>
 const TAU=Math.PI*2, R=Math.random;
@@ -90,23 +92,108 @@ function growPetal(add,n,total){
   }
 }
 
+function shapeHeart(add){
+  // a classic heart curve, puffed into 3D
+  for(let i=0;i<5200;i++){
+    const a=R()*TAU, d=R()*2-1;
+    const s=Math.sqrt(1-d*d)*(R()<0.85?1:R());
+    const x=16*Math.sin(a)**3;
+    const y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+    add(x*s/15, (y*s+2)/15, d*0.42, 'r', 0.25+0.5*(d+1)/2+(R()<0.04?0.4:0), R()*4);
+  }
+}
+
+function shapeButterfly(add){
+  // the butterfly curve, filled from the body outwards
+  for(let i=0;i<5200;i++){
+    const a=R()*12*Math.PI, f=R()<0.3?1:Math.sqrt(R());
+    const r=(Math.exp(Math.cos(a))-2*Math.cos(4*a)+Math.sin(a/12)**5)*f;
+    const x=r*Math.sin(a)/3.1, y=r*Math.cos(a)/3.1-0.2;
+    add(x, y, 0, f==1?'y':'b', 0.3+0.6*f, f*4);
+  }
+  for(let i=0;i<300;i++) add((R()-0.5)*0.06, R()*1.1-0.55, 0.02, 'y', 0.9, R()*2);
+}
+
+function shapeStar(add){
+  // five points: walk between the outer and inner corners
+  for(let i=0;i<4600;i++){
+    const n=R()*10|0, k=R();
+    const P=m=>{const a=m*Math.PI/5, r=m%2?0.5:1.2; return [r*Math.sin(a), r*Math.cos(a)]};
+    const A=P(n), B=P(n+1), s=R()<0.25?1:Math.sqrt(R());
+    add(mix(A[0],B[0],k)*s, mix(A[1],B[1],k)*s, (R()-0.5)*0.5*(1-s),
+        'y', s==1?0.95:0.25+0.5*R(), s*4);
+  }
+}
+
+function shapeGalaxy(add){
+  // three spiral arms around a bright core
+  for(let i=0;i<5500;i++){
+    const u=R()**1.3, a=(i%3)*TAU/3+u*5+(R()-0.5)*(1-u*0.5);
+    add(1.2*u*Math.cos(a), (R()-0.5)*0.2*(1-u), 1.2*u*Math.sin(a),
+        u<0.2?'y':R()<0.7?'b':'p', 1-u*0.7, u*4.5);
+  }
+}
+
+function growBouquet(add){
+  // seven roses: one in the middle, six around it
+  for(let f=0;f<7;f++){
+    const a=f*TAU/6+0.5, out=f?0.66:0;
+    const hx=out*Math.cos(a), hy=f?0.55:0.9, hz=out*Math.sin(a)*0.8;
+    // stems cross at the ribbon
+    for(let i=0;i<260;i++){
+      const u=i/260, k=u<0.3?-(0.3-u)/0.7*0.6:(u-0.3)/0.7;
+      add(hx*k+R()*0.03, u<0.3?mix(-1.35,-0.75,u/0.3):mix(-0.75,hy,k), hz*k+R()*0.03,
+          'g', 0.3+R()*0.4, u*2);
+    }
+    // small rose heads that open together
+    const q=([x,y,z])=>[hx+x*0.43, hy+(y-0.95)*0.43, hz+z*0.43];
+    const head=(x,y,z,type,light,born,shut)=>{
+      if(R()<0.2) add(...q([x,y,z]), type, light, born-1.5+f*0.2, q(shut));
+    };
+    for(let n=0;n<16;n++) growPetal(head,n,16);
+  }
+  // paper wrap, open at the top
+  for(let i=0;i<2600;i++){
+    const u=R(), a=R()*TAU, r=0.12+0.78*u;
+    const top=0.22*Math.abs(Math.sin(a*3));
+    const edge=u>0.95||Math.abs(Math.sin(a*4))<0.05;
+    add(r*Math.cos(a), -0.78+u*(0.9+top), r*Math.sin(a)*0.8,
+        'b', edge?0.95:0.15+0.3*R(), 2+u*2);
+  }
+  // red ribbon and its two tails
+  for(let i=0;i<500;i++){
+    const u=R(), d=R()<0.5?-1:1, a=R()*TAU;
+    if(i<250) add(0.17*Math.cos(a), -0.75+R()*0.08, 0.15*Math.sin(a), 'r', 0.8, 4+u);
+    else add(d*0.45*u, -0.72-0.4*u*u, 0.2+R()*0.04, 'r', 0.9, 4+u);
+  }
+}
+
 const pts=[];
 function add(x,y,z,type,light,born,shut){
-  pts.push({x,y,z,shut,born,c:(type=='g'?8:0)+Math.min(7,light*8|0),
+  pts.push({x,y,z,shut,born,c:'pgryb'.indexOf(type)*8+Math.min(7,light*8|0),
     ch:R()*12|0, dx:(R()-0.5)*1.4, dy:-0.4-R(), dz:(R()-0.5)*1.4});
 }
-growStem(add);
-growLeaf(add,-0.9,-1,0.85);
-growLeaf(add,-0.55,1,0.8);
-for(let n=0;n<5;n++) growSepal(add,n);
-for(let n=0;n<28;n++) growPetal(add,n,28);
+const SHAPES={
+  bouquet:()=>growBouquet(add),
+  rose:()=>{
+    growStem(add);
+    growLeaf(add,-0.9,-1,0.85);
+    growLeaf(add,-0.55,1,0.8);
+    for(let n=0;n<5;n++) growSepal(add,n);
+    for(let n=0;n<28;n++) growPetal(add,n,28);
+  },
+  heart:()=>shapeHeart(add), butterfly:()=>shapeButterfly(add),
+  star:()=>shapeStar(add), galaxy:()=>shapeGalaxy(add)
+};
+let name='bouquet';
 
 const cv=document.querySelector('canvas'), g=cv.getContext('2d');
 // pre-draw every character once per shade
-const sprites=Array.from({length:16},(_,c)=>[...'{}()=+*<>;01'].map(ch=>{
+const sprites=Array.from({length:40},(_,c)=>[...'{}()=+*<>;01'].map(ch=>{
   const s=document.createElement('canvas'); s.width=s.height=16;
   const x=s.getContext('2d'), l=c%8/7;
-  x.fillStyle=c<8?`hsl(${336-l*6} 85% ${16+l*58}%)`:`hsl(150 70% ${12+l*48}%)`;
+  const [hue,sat]=[[334,85],[150,70],[352,90],[42,95],[205,90]][c/8|0];
+  x.fillStyle=`hsl(${hue} ${sat}% ${14+l*58}%)`;
   x.font='bold 15px monospace'; x.textAlign='center'; x.textBaseline='middle';
   x.fillText(ch,8,8); return s;
 }));
@@ -120,9 +207,12 @@ new ResizeObserver(()=>{
 function render(t){
   // turn, tilt, then paint back to front
   g.clearRect(0,0,W,H);
-  const yaw=Math.sin(t*0.35)*0.45, cy=Math.cos(yaw), sy=Math.sin(yaw);
-  const ct=Math.cos(0.5), st=Math.sin(0.5);
-  const scale=Math.min(W/2.5,(H-60)/3.4), size=Math.max(3.2,scale*0.038);
+  const yaw=name=="galaxy"?t*0.25:Math.sin(t*0.35)*0.45, cy=Math.cos(yaw), sy=Math.sin(yaw);
+  const tilt={bouquet:0.45,rose:0.5,galaxy:0.75}[name]??0.15;
+  const ct=Math.cos(tilt), st=Math.sin(tilt);
+  const beat=name=='heart'?1+0.06*Math.max(0,Math.sin(t*5))**6:1;
+  const flap=name=='butterfly'?Math.cos(t*3)*0.45+0.55:0;
+  const scale=Math.min(W/2.6,(H-110)/(name=="rose"?3.5:name=="bouquet"?3:2.7))*beat, size=Math.max(3.2,scale*0.038);
   const bloom=smooth(8,13,t), seen=[];
   for(const p of pts){
     const k=smooth(p.born,p.born+1.3,t);
@@ -131,15 +221,16 @@ function render(t){
     if(p.shut){
       x=mix(p.shut[0],x,bloom); y=mix(p.shut[1],y,bloom); z=mix(p.shut[2],z,bloom);
     }
+    if(flap){ z+=Math.abs(x)*Math.sin(flap); x*=Math.cos(flap); }
     x+=p.dx*(1-k); y+=p.dy*(1-k); z+=p.dz*(1-k);
     const X=x*cy+z*sy, Z=z*cy-x*sy;
-    seen.push([y*st+Z*ct, W/2+X*scale, H/2+30-(y*ct-Z*st+0.02)*scale, p]);
+    seen.push([y*st+Z*ct, W/2+X*scale, H/2-(y*ct-Z*st+0.02)*scale, p]);
   }
   seen.sort((a,b)=>a[0]-b[0]);
   for(const [,x,y,p] of seen)
     g.drawImage(sprites[p.c][p.ch], x-size/2, y-size/2, size, size);
   // glowing dust once the rose is open
-  g.fillStyle='#ff4f91';
+  g.fillStyle={heart:'#ff4655',butterfly:'#6cc6ff',star:'#ffd25e',galaxy:'#cfe6ff'}[name]||'#ff4f91';
   for(let i=0;i<70*bloom;i++){
     const life=(t*0.12+i*0.618)%1;
     g.globalAlpha=1-life;
@@ -150,10 +241,11 @@ function render(t){
 }
 
 const $=id=>document.getElementById(id), pre=document.querySelector('pre');
-const phases=[[0,growStem,'growing stem'],[2.5,growLeaf,'growing leaves'],
+const rosePhases=[[0,growStem,'growing stem'],[2.5,growLeaf,'growing leaves'],
   [4.5,growSepal,'sepals'],[5.5,growPetal,'forming petals'],[11,render,'blooming']];
+let phases=rosePhases;
 let t0=performance.now(), shown='';
-if(matchMedia('(prefers-reduced-motion:reduce)').matches) t0-=14000;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function code(t){
   let i=0; while(phases[i+1]&&t>=phases[i+1][0]) i++;
   const [from,fn,label]=phases[i], lines=fn.toString().split('\n');
@@ -173,7 +265,7 @@ function code(t){
 function loop(now){
   const t=(now-t0)/1000, n=render(t);
   code(t);
-  $('pg').textContent=Math.min(100,t/13*100|0)+'%';
+  $('pg').textContent=Math.min(100,t/(name=="rose"||name=="bouquet"?13:6)*100|0)+'%';
   $('gl').textContent=n+' / '+pts.length+' glyphs';
   requestAnimationFrame(loop);
 }
@@ -182,6 +274,18 @@ $('tg').onclick=()=>{
   $('tg').textContent=document.body.classList.toggle('hide')?'إظهار الكود':'إخفاء الكود';
   shown='';
 };
+function pick(id){
+  name=SHAPES[id]?id:'bouquet';
+  pts.length=0; SHAPES[name]();
+  const fn={heart:shapeHeart,butterfly:shapeButterfly,star:shapeStar,galaxy:shapeGalaxy}[name];
+  phases=fn?[[0,fn,'forming '+name],[5.5,render,'alive']]:rosePhases;
+  if(name=='bouquet') phases=[[0,growBouquet,'tying the bouquet'],[4,growPetal,'forming petals'],[10,render,'blooming']];
+  t0=performance.now()-(still?14000:0); shown='';
+  for(const b of $('pk').children) b.setAttribute('aria-pressed',b.dataset.s==name);
+}
+$('pk').onclick=e=>{const id=e.target.dataset.s; if(id){history.replaceState(null,'','#'+id); pick(id)}};
+addEventListener('hashchange',()=>pick(location.hash.slice(1)));
+pick(location.hash.slice(1));
 $('re').onclick=()=>{t0=performance.now();shown=''};
 $('sh').onclick=async()=>{
   const b=$('sh');
